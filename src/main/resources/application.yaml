@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: sdr-playground
+  config:
+    activate:
+      on-profile: default
+application:
+  sdr:
+    mode: native
+    center-frequency: 101_200_000
+    sample-rate: 2_400_000
+    native-stream:
+      device-index: 0
+    tcp-stream:
+      address: tcp://127.0.0.1:1234
+    emphasis-std: RU
+  radio:
+    streaming:
+      bit-rate: 128_000
+    stations:
+      narod:
+        frequency: 100_200_000
+        name: Народное Радио
+      kz:
+        frequency: 101_000_000
+        name: Казахское Радио
+      zhuldyz:
+        frequency: 101_400_000
+        name: Zhuldyz FM
+      toyduman:
+        frequency: 101_800_000
+        name: Радио Той Думан
+      energy:
+        frequency: 102_200_000
+        name: Energy FM
+logging.level:
+  io.bytestreme: debug

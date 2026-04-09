@@ -1,0 +1,65 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.0.4'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'io.bytestreme'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.bytedeco:javacv:1.5.13'
+    implementation 'org.bytedeco:javacv-platform:1.5.13'
+    implementation 'org.bytedeco:ffmpeg:8.0.1-1.5.13'
+    implementation 'org.bytedeco:ffmpeg-platform:8.0.1-1.5.13'
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    def nettyVersion = dependencyManagement.getManagedVersions().get("io.netty:netty-transport")
+    implementation "io.netty:netty-resolver-dns-native-macos:$nettyVersion:osx-aarch_64"
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// JavaCPP: compile native JNI bindings for RtlSdr
+tasks.register('javacppBuild', JavaExec) {
+    dependsOn 'compileJava'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'org.bytedeco.javacpp.tools.Builder'
+    args = [
+            'io.bytestreme.sdrplayground.sdr.nativesdr.RtlSdr',
+            '-d', "${layout.buildDirectory.get()}/classes/java/main/io/bytestreme/sdrplayground/sdr/nativesdr"
+    ]
+}
+
+tasks.named('classes') {
+    finalizedBy 'javacppBuild'
+}
+
+tasks.named('bootRun') {
+    dependsOn 'javacppBuild'
+    jvmArgs = [
+            "-Djava.library.path=${layout.buildDirectory.get()}/classes/java/main/io/bytestreme/sdrplayground/sdr/nativesdr:/opt/homebrew/lib",
+            '--enable-native-access=ALL-UNNAMED'
+    ]
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
